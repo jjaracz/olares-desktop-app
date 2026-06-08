@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Wrapper</title>
+  <style>
+    body,
+    html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: #000;
+    }
+
+    webview {
+      height: 100%;
+      width: 100%;
+    }
+  </style>
+</head>
+
+<body>
+  <webview id="webwrapper" allowpopups webpreferences="nativeWindowOpen=true"></webview>
+
+  <script>
+    const {ipcRenderer} = require('electron');
+    const webview = document.getElementById('webwrapper');
+
+    const params = new URLSearchParams(window.location.search);
+    const targetUrl = params.get('url');
+    if (targetUrl) {
+      webview.src = targetUrl;
+    }
+
+    console.log("HALOOOOOOO");
+
+    console.log(webview)
+
+    webview.addEventListener('did-start-navigation', (e) => {
+      console.log('did-start-navigation')
+    })
+
+    webview.addEventListener('did-redirect-navigation', (e) => {
+      console.log("did-redirect-navigation")
+    })
+
+    webview.addEventListener('did-frame-navigate', (e) => {
+      console.log('did-frame-navigate');
+    });
+
+    webview.addEventListener('did-navigate', (e) => {
+      console.log('did-navigate')
+    })
+
+    webview.addEventListener('did-navigate-in-page', (e) => {
+      console.log('did-navigate-in-page')
+    })
+
+
+
+    // Handle internal links (olares.local) -> New Window
+    webview.addEventListener('will-navigate', (e) => {
+      console.log("WILL NAVIAGE", e)
+      if (e.url.includes('olares.local')) {
+        ipcRenderer.send('webview-will-navigate', e.url);
+        e.preventDefault();
+      } else {
+        // Requirement: External links open in system browser
+        ipcRenderer.send('webview-will-navigate', e.url);
+        e.preventDefault();
+      }
+    });
+
+    // Handle target="_blank" or window.open()
+    webview.addEventListener('new-window', (e) => {
+      console.log("NEW WINDOW", e);
+      ipcRenderer.send('webview-new-window', e.url);
+      e.preventDefault();
+    });
+  </script>
+</body>
+
+</html>
