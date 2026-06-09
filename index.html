@@ -3,66 +3,189 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Web-to-Desktop Setup</title>
+    <title>Olares Desktop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        body { font-family: 'Inter', sans-serif; background: #0f172a; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+    </style>
+    <style>
+        #titlebar {
+            height: 15px;
+            background-color: transparent;
             display: flex;
-            justify-content: center;
             align-items: center;
-            height: 100vh;
-            margin: 0;
-            background-color: #f4f4f9;
+            user-select: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            app-region: drag;
         }
-        .container {
-            background: white;
-            padding: 2rem;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            text-align: center;
-            width: 350px;
-        }
-        h1 { font-size: 1.5rem; color: #333; }
-        input {
-            width: 100%;
-            padding: 10px;
-            margin: 1rem 0;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            box-sizing: border-box;
-        }
-        button {
-            width: 100%;
-            padding: 10px;
-            background-color: #007bff;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 1rem;
-        }
-        button:hover { background-color: #0056b3; }
     </style>
 </head>
-<body>
-    <div class="container">
-        <h1>Setup Wrapper</h1>
-        <p>Enter the URL you want to wrap:</p>
-        <input type="url" id="urlInput" placeholder="https://example.com" required>
-        <button id="launchBtn">Launch App</button>
+<body class="h-screen flex items-center justify-center overflow-hidden">
+    <div id="titlebar"></div>
+    <!-- Animated Background Elements -->
+    <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-500/10 rounded-full blur-[120px]"></div>
+    <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-indigo-500/10 rounded-full blur-[120px]"></div>
+
+    <div class="relative z-10 w-full max-w-md p-8 text-center">
+
+        <!-- Icon/Logo -->
+        <div class="mb-6 flex justify-center">
+            <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl shadow-lg flex items-center justify-center">
+                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+            </div>
+        </div>
+
+        <h1 id="mainTitle" class="text-3xl font-semibold text-white mb-2">Olares Desktop</h1>
+        <p id="subtext" class="text-slate-400 mb-8 text-sm">Connect to your local workspace</p>
+
+        <!-- Input Container -->
+        <div class="relative group">
+            <!-- MODE 1: LOCAL/DESKTOP (Default) -->
+            <div id="localMode" class="glass p-2 rounded-2xl shadow-2xl transition-all-custom focus-within:ring-2 focus-within:ring-blue-500/50">
+                <div class="flex items-center">
+                    <span class="pl-4 text-slate-500 font-medium">http://</span>
+                    <input
+                        type="text"
+                        id="prefixInput"
+                        placeholder="desktop.jan"
+                        class="w-full bg-transparent border-none text-white px-2 py-3 focus:outline-none text-lg placeholder:text-slate-600"
+                        oninput="validateLocal()"
+                    >
+                    <span class="pr-4 text-blue-400/50 font-medium select-none pointer-events-none">.olares.local</span>
+                </div>
+            </div>
+
+            <!-- MODE 2: EXTERNAL (Manual) -->
+            <div id="externalMode" class="hidden glass p-2 rounded-2xl shadow-2xl transition-all-custom focus-within:ring-2 focus-within:ring-amber-500/50">
+                <div class="flex items-center">
+                    <span class="pl-4 text-slate-500 font-medium">https://</span>
+                    <input
+                        type="text"
+                        id="fullUrlInput"
+                        placeholder="google.com"
+                        class="w-full bg-transparent border-none text-white px-2 py-3 focus:outline-none text-lg placeholder:text-slate-600"
+                        oninput="validateExternal()"
+                    >
+                </div>
+            </div>
+        </div>
+
+        <!-- Mode Switcher Toggle -->
+        <button
+            onclick="toggleMode()"
+            id="modeToggleBtn"
+            class="mt-4 text-slate-500 text-xs hover:text-white transition-colors flex items-center justify-center mx-auto gap-1"
+        >
+            <svg id="modeIcon" class="w-3 h3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <span id="modeBtnText">Use External URL</span>
+        </button>
+
+        <!-- Connect Button -->
+        <button
+            id="connectBtn"
+            onclick="handleConnect()"
+            class="w-full mt-6 bg-white text-slate-900 font-semibold py-3 rounded-xl hover:bg-blue-50 transition-all transform active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white"
+            disabled
+        >
+            Connect to Desktop
+        </button>
+
+        <div id="statusTag" class="mt-6 text-blue-400/30 text-[10px] uppercase tracking-widest font-medium">
+            Local Desktop Mode
+        </div>
     </div>
 
     <script>
-        const { ipcRenderer } = require('electron');
-        
-        document.getElementById('launchBtn').addEventListener('click', () => {
-            const url = document.getElementById('urlInput').value;
-            if (url && url.startsWith('http')) {
-                ipcRenderer.send('set-url', url);
-            } else {
-                alert('Please enter a valid URL starting with http:// or https://');
+        let isExternal = false;
+
+        window.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                const btn = document.getElementById('connectBtn');
+
+                // Only trigger if the button is NOT disabled
+                // (This prevents users from pressing Enter on an empty/invalid field)
+                if (!btn.disabled) {
+                    handleConnect();
+                }
             }
         });
+
+        function toggleMode() {
+            isExternal = !isExternal;
+
+            const localMode = document.getElementById('localMode');
+            const externalMode = document.getElementById('externalMode');
+            const subtext = document.getElementById('subtext');
+            const modeBtnText = document.getElementById('modeBtnText');
+            const statusTag = document.getElementById('statusTag');
+            const mainTitle = document.getElementById('mainTitle');
+
+            if (isExternal) {
+                // Switch to External Mode
+                localMode.classList.add('hidden');
+                externalMode.classList.remove('hidden');
+
+                // Visual updates for "External" mode
+                subtext.innerText = "Full screen apps will be open in your default browser";
+                subtext.classList.replace('text-slate-400', 'text-amber-400');
+                modeBtnText.innerText = "Back to Local Desktop";
+                statusTag.innerText = "External Web Mode";
+                statusTag.classList.replace('text-blue-400/30', 'text-amber-400/30');
+
+                document.getElementById('fullUrlInput').value = "";
+                validateExternal();
+            } else {
+                // Switch to Local Mode
+                externalMode.classList.add('hidden');
+                localMode.classList.remove('hidden');
+
+                // Reset visuals
+                subtext.innerText = "Connect to your local workspace";
+                subtext.classList.replace('text-amber-400', 'text-slate-400');
+                mainTitle.classList.replace('text-amber-400', 'text-white');
+                modeBtnText.innerText = "Use External URL";
+                statusTag.innerText = "Local Desktop Mode";
+                statusTag.classList.replace('text-amber-400/30', 'text-blue-400/30');
+
+                document.getElementById('prefixInput').value = "";
+                validateLocal();
+            }
+        }
+
+        function validateLocal() {
+            const val = document.getElementById('prefixInput').value;
+            document.getElementById('connectBtn').disabled = val.length < 2;
+        }
+
+        function validateExternal() {
+            const val = document.getElementById('fullUrlInput').value;
+            // Basic check: must have a dot (e.g., google.com)
+            document.getElementById('connectBtn').disabled = !val.includes('.');
+        }
+
+        const { ipcRenderer } = require('electron');
+        function handleConnect() {
+            let finalUrl = "";
+            if (isExternal) {
+                finalUrl = `https://${document.getElementById('fullUrlInput').value}`;
+            } else {
+                const prefix = document.getElementById('prefixInput').value;
+                finalUrl = `http://${prefix}.olares.local`;
+            }
+
+            console.log("Navigating to:", finalUrl);
+            ipcRenderer.send('set-url', finalUrl);
+        }
+
+        window.onload = () => {
+            setTimeout(() => ipcRenderer.send('webview-loaded', "index.html"), 200)
+        }
     </script>
 </body>
 </html>
